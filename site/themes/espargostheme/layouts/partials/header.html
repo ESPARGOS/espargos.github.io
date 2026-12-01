@@ -14,12 +14,16 @@
 				<li class="nav-item">
 					{{ if .HasChildren }}
 					<div class="nav-section">
-						<a href="{{ .Page.RelPermalink }}" class="nav-link text-white fw-bold {{ if or ($currentPage.IsMenuCurrent "main" .) ($currentPage.HasMenuCurrent "main" .) }}active{{ end }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}</a>
+						{{ if .Page }}<a href="{{ .Page.RelPermalink }}" class="nav-link text-white fw-bold {{ if or ($currentPage.IsMenuCurrent "main" .) ($currentPage.HasMenuCurrent "main" .) }}active{{ end }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}</a>{{ end }}
 						<details>
-						<summary aria-label="{{ .Name }} subpages"></summary>
+						{{ if .Page }}
+							<summary aria-label="{{ .Name }} subpages"></summary>
+							{{ else }}
+							<summary class="nav-link nav-group-label text-white fw-bold {{ if $currentPage.HasMenuCurrent "main" . }}active{{ end }}">{{ .Name }}</summary>
+							{{ end }}
 						<ul class="nav-submenu">
 							{{ range .Children }}
-							<li><a href="{{ .Page.RelPermalink }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}</a></li>
+							<li><a href="{{ .URL }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}</a></li>
 							{{ end }}
 						</ul>
 						</details>

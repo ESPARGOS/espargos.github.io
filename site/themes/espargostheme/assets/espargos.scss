@@ -672,6 +672,8 @@ a:focus-visible, button:focus-visible {
 		list-style: none;
 		border-radius: 0.375rem;
 	}
+	summary.nav-group-label { width: auto; gap: .45rem; }
+	.nav-group-label + .nav-submenu { min-width: 100%; }
 	summary::-webkit-details-marker { display: none; }
 	summary::after {
 		content: "";
