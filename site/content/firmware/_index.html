@@ -275,7 +275,7 @@ menu:
 				</div>
 			</div>
 
-			<div class="col-12 col-xl-5 firmware-news-col">
+			<div id="firmware-news" class="col-12 col-xl-5 firmware-news-col">
 				<div class="border rounded-3 overflow-hidden h-100 firmware-news-card">
 					<div class="px-3 py-2 border-bottom" style="background: rgba(255,255,255,0.03);">
 						<div class="fw-bold">Firmware News</div>
@@ -283,6 +283,70 @@ menu:
 					<div class="px-3 px-md-4 py-3 py-md-4 firmware-news-body">
 						<div class="position-relative pb-1">
 							<div class="position-absolute top-0 bottom-0" style="left: 10px; width: 2px; background: rgba(255, 255, 255, 0.45);"></div>
+
+							<!-- News item -->
+							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
+								<div class="d-flex justify-content-center align-items-start" style="padding-top: 5px;">
+									<div class="rounded-circle" style="width: 10px; height: 10px; background: #ffffff;"></div>
+								</div>
+								<div class="fw-semibold">Continuous narrowband IQ receive streaming</div>
+								<div></div>
+								<div>
+									<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+										<span class="badge border" style="background: rgba(55, 201, 100, 0.2); color: #8ee7a8; border-color: rgba(55, 201, 100, 0.45) !important;">New Feature</span>
+										<span class="small text-muted">2026-11-22</span>
+									</div>
+									<div class="small text-muted">Previously, ESPARGOS One could capture IQ samples only in short, high-bandwidth snapshots. It now also supports continuous narrowband IQ reception at sample rates up to 100 kSa/s.</div>
+								</div>
+							</div>
+
+							<!-- News item -->
+							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
+								<div class="d-flex justify-content-center align-items-start" style="padding-top: 5px;">
+									<div class="rounded-circle" style="width: 10px; height: 10px; background: #ffffff;"></div>
+								</div>
+								<div class="fw-semibold">Rapid transmit beamsteering</div>
+								<div></div>
+								<div>
+									<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+										<span class="badge border" style="background: rgba(55, 201, 100, 0.2); color: #8ee7a8; border-color: rgba(55, 201, 100, 0.45) !important;">New Feature</span>
+										<span class="small text-muted">2026-11-22</span>
+									</div>
+									<div class="small text-muted">ESPARGOS One can now steer a transmit beam through a sequence of directions on a schedule. During a beam search, the array can send a pilot signal in each direction so the receiver can identify the strongest beam. In radar applications, the array can sweep the transmit beam across a sector.</div>
+								</div>
+							</div>
+
+							<!-- News item -->
+							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
+								<div class="d-flex justify-content-center align-items-start" style="padding-top: 5px;">
+									<div class="rounded-circle" style="width: 10px; height: 10px; background: #ffffff;"></div>
+								</div>
+								<div class="fw-semibold">IQ transmit streaming</div>
+								<div></div>
+								<div>
+									<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+										<span class="badge border" style="background: rgba(55, 201, 100, 0.2); color: #8ee7a8; border-color: rgba(55, 201, 100, 0.45) !important;">New Feature</span>
+										<span class="small text-muted">2026-11-16</span>
+									</div>
+									<div class="small text-muted">ESPARGOS One can now transmit a continuous stream of IQ samples from your computer. For example, you can steer a beam carrying live single-sideband audio or a digitally modulated single-carrier signal.</div>
+								</div>
+							</div>
+
+							<!-- News item -->
+							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
+								<div class="d-flex justify-content-center align-items-start" style="padding-top: 5px;">
+									<div class="rounded-circle" style="width: 10px; height: 10px; background: #ffffff;"></div>
+								</div>
+								<div class="fw-semibold">Wi-Fi IQ reception for 802.11b and multi-stream packets</div>
+								<div></div>
+								<div>
+									<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+										<span class="badge border" style="background: rgba(55, 201, 100, 0.2); color: #8ee7a8; border-color: rgba(55, 201, 100, 0.45) !important;">New Feature</span>
+										<span class="small text-muted">2026-11-13</span>
+									</div>
+									<div class="small text-muted">Raw IQ capture lets ESPARGOS One estimate a bearing to the transmitter for more Wi-Fi frame types than the modem’s built-in channel measurements support. The array can now use legacy 802.11b packets for direction finding. For 802.11n packets with two spatial streams, it can estimate the channel from each stream to each receive antenna.</div>
+								</div>
+							</div>
 
 							<!-- News item -->
 							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
