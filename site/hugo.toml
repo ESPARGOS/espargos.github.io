@@ -9,14 +9,13 @@ relativeURLs = true
 [security]
   allowContent = ['.*']
 
+[[menus.main]]
+  identifier = 'help'
+  name = 'Help'
+  weight = 30
 
 [[menus.main]]
-  identifier = 'news-community'
-  name = 'News & Community'
-  weight = 17
-
-[[menus.main]]
-  parent = 'news-community'
-  name = 'Community forum'
+  parent = 'help'
+  name = 'Community'
   url = 'https://community.espargos.net/'
   weight = 2
