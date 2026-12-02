@@ -1,12 +1,54 @@
-<footer class="site-footer text-white mt-5 py-4">
-	<div class="container px-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
-		<div>
-			<strong>ESPARGOS</strong>
+<footer class="site-footer container text-white mt-5 px-3 pb-4">
+	<nav aria-label="Sitemap" class="footer-sitemap border-top border-bottom py-4 mb-4">
+		<div class="mb-4">
+			<h2 class="h4 fw-bold mb-0">ESPARGOS</h2>
 			<p class="small text-muted mt-0 mb-0">Digital Phased Arrays, Made Affordable</p>
 		</div>
+		<div class="row row-cols-2 row-cols-lg-4 g-4">
+			<div class="col">
+				<h3 class="h6">Hardware and software</h3>
+				<ul class="list-unstyled small mb-0">
+					<li><a href="/espargos-one/">ESPARGOS One</a></li>
+					<li><a href="/espsdr/">ESP-SDR</a></li>
+					<li><a href="/espsdr/app/">ESP-WebSDR</a></li>
+					<li><a href="/espsdr/app/flash.html">ESP-SDR firmware flasher</a></li>
+				</ul>
+			</div>
+			<div class="col">
+				<h3 class="h6">Research</h3>
+				<ul class="list-unstyled small mb-0">
+					<li><a href="/research/">Research overview</a></li>
+					<li><a href="/research/#publications">Publications</a></li>
+					<li><a href="/research/#datasets">Datasets</a></li>
+				</ul>
+			</div>
+			<div class="col">
+				<h3 class="h6">Resources</h3>
+				<ul class="list-unstyled small mb-0">
+					<li><a href="/setup/">Setup guide</a></li>
+					<li><a href="/docs/">Documentation</a></li>
+					<li><a href="/firmware/">Firmware downloads</a></li>
+					<li><a href="/tunnel/">Web Tunnel</a></li>
+					{{ range (index (where site.Menus.main "Identifier" "support") 0).Children }}
+						{{ if (urls.Parse .URL).IsAbs }}<li><a href="{{ .URL }}">{{ .Name }}</a></li>{{ end }}
+					{{ end }}
+				</ul>
+			</div>
+			<div class="col">
+				<h3 class="h6">ESPARGOS</h3>
+				<ul class="list-unstyled small mb-0">
+					<li><a href="/">Home</a></li>
+					<li><a href="/timeline/">Timeline</a></li>
+					<li><a href="/news/">News</a></li>
+					<li><a href="/newsletter/">Newsletter</a></li>
+				</ul>
+			</div>
+		</div>
+	</nav>
+	<div class="d-flex flex-wrap align-items-center justify-content-end gap-3">
 		<nav aria-label="Contact and legal">
 			<ul class="list-unstyled d-flex flex-wrap gap-3 mb-0 small">
-				<li><a href="mailto:info@espargos.net">info@espargos.net</a></li>
+				<li><a class="text-muted" href="/contact/">Contact</a></li>
 				<li><a class="text-muted" href="/imprint/">Impressum und Datenschutzerklärung</a></li>
 			</ul>
 		</nav>

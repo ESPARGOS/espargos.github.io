@@ -27,7 +27,197 @@ $carousel-indicator-opacity: 0.2;
 	text-decoration-thickness: 0.2em;
 }
 
-@import "bootstrap/scss/bootstrap";
+@import "bootstrap";
+
+.about-story {
+	max-width: 1320px;
+
+	.institute-logo {
+		display: block;
+		width: min(15rem, 100%);
+		height: auto;
+		margin: 1rem auto 1.25rem;
+	}
+}
+
+.about-timeline {
+	--marker-center: .75rem;
+	list-style: none;
+	padding-left: 1rem;
+	margin: 0;
+
+	li {
+		position: relative;
+		display: grid;
+		gap: 1rem;
+		padding: 0 0 2.75rem 1.5rem;
+		scroll-margin-top: 1.5rem;
+	}
+
+	li::before, li:not(:last-child)::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: var(--marker-center);
+	}
+
+	li:not(:last-child)::after {
+		width: 2px;
+		height: 100%;
+		transform: translateX(-50%);
+		background: rgba($primary, .4);
+	}
+
+	li::before {
+		z-index: 1;
+		width: .75rem;
+		height: .75rem;
+		transform: translate(-50%, -50%);
+		border: 2px solid $primary;
+		border-radius: 50%;
+		background: $body-bg-dark;
+	}
+
+	li:last-child { padding-bottom: 0; }
+	li:target::before { box-shadow: 0 0 0 .25rem rgba($primary, .25); }
+	li:target h2 { color: $primary; }
+	li > div > time { display: block; color: $primary; font-weight: 700; margin-bottom: .35rem; }
+	h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); }
+	figure, p:last-child { margin-bottom: 0; }
+	figcaption { margin-top: .4rem; font-size: .825rem; color: var(--bs-secondary-color); }
+	img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: contain;
+		background: #0c1216;
+		border-radius: .4rem;
+	}
+	.timeline-paper { object-fit: cover; object-position: top; }
+	.timeline-video-thumbnail { object-fit: cover; }
+	.timeline-logo img { padding: 1.5rem; background: #fff; }
+	.timeline-gallery { min-width: 0; }
+	.carousel-inner { border-radius: .4rem; }
+	.carousel-control-prev-icon, .carousel-control-next-icon {
+		background-color: white;
+		background-size: 55%;
+		border-radius: 50%;
+		filter: none;
+	}
+
+	@include media-breakpoint-up(md) {
+		li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 2.5rem; padding-left: 2rem; }
+	}
+}
+
+.contact-page {
+	max-width: 1040px;
+	min-height: auto;
+
+	.contact-options {
+		display: grid;
+		gap: 1.5rem;
+
+		@include media-breakpoint-up(md) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+
+			.contact-quote { grid-area: 2 / 1; }
+		}
+
+		section {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			padding: clamp(1.25rem, 3vw, 2rem);
+		}
+
+		.contact-email {
+			background: linear-gradient(110deg, #19342a, $body-bg-dark);
+			border: 1px solid rgba($primary, 0.3);
+		}
+	}
+
+	.contact-link {
+		margin-top: auto;
+		color: $primary;
+		font-size: 1.5rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.14em;
+	}
+}
+
+.newsletter-page {
+	max-width: 1040px;
+}
+
+.newsletter-panel {
+	padding: clamp(1.5rem, 5vw, 4rem);
+	border: 1px solid rgba($primary, .3);
+	background: linear-gradient(120deg, $body-bg-dark 30%, #193c2d);
+
+	.newsletter-preview {
+		display: block;
+		position: relative;
+		isolation: isolate;
+		max-width: 22rem;
+		margin-inline: auto;
+		padding: 0 5% 12%;
+		color: #17241d;
+		text-decoration: none;
+
+		&::before {
+			content: "";
+			position: absolute;
+			z-index: -1;
+			inset: auto 0 0;
+			aspect-ratio: 1.18;
+			border-radius: 0 0 .45rem .45rem;
+			background: linear-gradient(160deg, #779e89, #b8d0c3);
+			clip-path: polygon(0 29.2%, 50% 0, 100% 29.2%, 100% 100%, 0 100%);
+		}
+		&:hover .newsletter-subject, &:focus-visible .newsletter-subject { text-decoration: underline; }
+	}
+
+	.newsletter-pocket {
+		position: absolute;
+		inset: auto 0 0;
+		width: 100%;
+		height: auto;
+		pointer-events: none;
+	}
+
+	.newsletter-letter {
+		overflow: hidden;
+		border: 1px solid #cdd5d1;
+		border-radius: .4rem;
+		background: white;
+		box-shadow: 0 .4rem 1rem #0003;
+
+		img { display: block; width: 100%; height: auto; }
+	}
+
+	.newsletter-message-header {
+		padding: .85rem 1rem;
+		background: #f1f4f2;
+		border-bottom: 1px solid #cdd5d1;
+		font-size: .8125rem;
+
+		time { color: #495950; }
+	}
+
+	.newsletter-subject {
+		margin-top: .45rem;
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1.25;
+	}
+}
+
+.newsletter-privacy {
+	max-width: 76ch;
+}
 
 .news-index {
 	max-width: 1040px;
@@ -605,8 +795,13 @@ video.minimal-controls { outline: none; }
 }
 
 .site-footer {
-	border-top: 1px solid var(--bs-border-color);
 	a { text-underline-offset: 0.2em; }
+
+	.footer-sitemap {
+		li + li { margin-top: .25rem; }
+		a { color: var(--bs-secondary-color); text-decoration: none; }
+		a:hover, a:focus-visible { text-decoration: underline; }
+	}
 }
 
 .skip-link {
@@ -640,16 +835,6 @@ a:focus-visible, button:focus-visible {
 	transform: translate(-50%, -50%);
 }
 
-@media (max-width: 991.98px) {
-	header nav { width: 100%; }
-	header .nav { justify-content: center; }
-	header .nav-purchase {
-		flex-basis: 100%;
-		text-align: center;
-		margin-top: 0.75rem;
-	}
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.doc-link-card, .pub-card, .video-minimal-play { transition: none; }
 }
@@ -674,6 +859,7 @@ a:focus-visible, button:focus-visible {
 	}
 	summary.nav-group-label { width: auto; gap: .45rem; }
 	.nav-group-label + .nav-submenu { min-width: 100%; }
+
 	summary::-webkit-details-marker { display: none; }
 	summary::after {
 		content: "";
@@ -691,8 +877,10 @@ a:focus-visible, button:focus-visible {
 	left: 0;
 	z-index: 1050;
 	min-width: 13rem;
+	width: max-content;
+	white-space: nowrap;
 	padding: 0.4rem;
-	margin: 0.25rem 0 0;
+	margin: 0;
 	list-style: none;
 	background: $body-bg-dark;
 	border: 1px solid var(--bs-border-color);
@@ -701,4 +889,22 @@ a:focus-visible, button:focus-visible {
 	a { display: block; padding: 0.65rem 0.8rem; color: #fff; text-decoration: none; }
 	a:hover, a:focus-visible { background: $secondary; }
 	a[aria-current="page"] { color: $primary; }
+	.nav-external-icon { margin-left: .4rem; vertical-align: -.05em; }
+}
+
+@include media-breakpoint-down(lg) {
+	.site-brand {
+		flex: 1 1 0;
+		min-width: 0;
+		padding-right: .5rem;
+
+		img { width: 100%; max-width: 175px; height: auto; }
+	}
+
+	#main-navigation {
+		.nav { padding-top: .75rem; }
+		.nav-section, details { display: block; width: 100%; }
+		summary.nav-group-label { justify-content: space-between; }
+		.nav-submenu { position: static; width: 100%; min-width: 0; }
+	}
 }

@@ -22,7 +22,14 @@
 	     CDN that caches assets with stable URLs across deploys, so a content
 	     hash in the filename is the only reliable cache invalidation. */}}
 	{{ $sass := resources.Get "espargos.scss" }}
-	{{ $style := $sass | css.Sass | fingerprint }}
+	{{/* Bootstrap 5 uses legacy Sass imports. Load it as a dependency so its
+	     internal deprecations stay separate from warnings in our theme. */}}
+	{{ $sassOptions := dict
+		"includePaths" (slice "themes/espargostheme/assets/bootstrap/scss")
+		"silenceDependencyDeprecations" true
+		"silenceDeprecations" (slice "import")
+	}}
+	{{ $style := $sass | css.Sass $sassOptions | fingerprint }}
 
 	<link rel="stylesheet" href="{{ $style.RelPermalink }}">
 

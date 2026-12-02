@@ -1,21 +1,21 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="d-flex text-white flex-wrap justify-content-center p-3 {{ if .IsHome }}mb-1{{ else }}mb-4{{ end }}">
-	<div class="container">
-		<div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start">
+	<div class="container px-0 px-lg-3">
+		<div class="navbar navbar-expand-lg p-0">
 			{{ $logo := resources.Get "logo.svg" }}
-			<a href="/" class="d-flex align-items-center mb-3 mb-lg-0 me-lg-auto text-white text-decoration-none">
-				<img height="35" alt="ESPARGOS home" class="px-3" src="{{ $logo.Permalink }}">
+			<a href="/" class="site-brand d-flex align-items-center me-auto text-white text-decoration-none">
+				<img height="35" alt="ESPARGOS home" class="px-lg-3" src="{{ $logo.Permalink }}">
 			</a>
 
-			<nav aria-label="Main navigation">
-			<ul class="nav nav-pills">
+			<nav id="main-navigation" class="collapse navbar-collapse order-last order-lg-0 justify-content-lg-end" aria-label="Main navigation">
+			<ul class="nav nav-pills flex-column flex-lg-row">
 				{{ $currentPage := . }}
 				{{ range .Site.Menus.main }}
 				<li class="nav-item">
 					{{ if .HasChildren }}
 					<div class="nav-section">
 						{{ if .Page }}<a href="{{ .Page.RelPermalink }}" class="nav-link text-white fw-bold {{ if or ($currentPage.IsMenuCurrent "main" .) ($currentPage.HasMenuCurrent "main" .) }}active{{ end }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}</a>{{ end }}
-						<details>
+						<details name="main-navigation-group">
 						{{ if .Page }}
 							<summary aria-label="{{ .Name }} subpages"></summary>
 							{{ else }}
@@ -23,7 +23,7 @@
 							{{ end }}
 						<ul class="nav-submenu">
 							{{ range .Children }}
-							<li><a href="{{ .URL }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}</a></li>
+							<li><a href="{{ .URL }}" {{ if eq $currentPage .Page }}aria-current="page"{{ end }}>{{ .Name }}{{ if or .Params.external (urls.Parse .URL).IsAbs }}<svg class="nav-external-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 2h5v5m0-5L7 9M6 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3"/></svg><span class="visually-hidden"> (external resource)</span>{{ end }}</a></li>
 							{{ end }}
 						</ul>
 						</details>
@@ -33,14 +33,17 @@
 					{{ end }}
 				</li>
 				{{ end }}
-				<li class="nav-item nav-purchase">
-					<a href="https://buy.espargos.net/" class="btn btn-dark text-white fw-bold px-3">Get ESPARGOS One</a>
-				</li>
 			</ul>
 			</nav>
+			<a href="https://buy.espargos.net/" class="btn btn-dark text-white fw-bold text-nowrap px-2 px-lg-3 me-2 me-lg-0">Get ESPARGOS One</a>
+			<button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Toggle main navigation">
+				<span class="navbar-toggler-icon" aria-hidden="true"></span>
+			</button>
 		</div>
 	</div>
 </header>
+{{ $navigation := resources.Get "navigation.js" | fingerprint }}
+<script src="{{ $navigation.RelPermalink }}" defer></script>
 
 <script type="text/javascript">
 	function do_blink(sequence, imgId) {

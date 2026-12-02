@@ -8,26 +8,22 @@ menu:
   main:
     identifier: "research"
     name: "Research"
-    weight: 20
+    weight: 15
 ---
 
 <div class="container col-xxl-8 px-4 py-1">
-	<div class="row flex-lg-row-reverse align-items-center g-5 py-3">
+	<div class="row align-items-center g-4 py-3">
+		<div class="col-lg-7">
+			<h1 class="display-5 fw-bold lh-1 mb-3"><span class="text-gradient">Research</span></h1>
+			<p class="lead">ESPARGOS was born out of our research on distributed massive MIMO synchronization and radar sensing at University of Stuttgart’s Institute of Telecommunications.</p>
+			<p class="lead">With ESPARGOS, we brought our research to an affordable, real-time capable digital phased array to turn scientific discoveries into practical applications. Here we share papers, demos and datasets from our work on wireless sensing and localization.</p>
+			<a href="/timeline/" class="btn btn-dark btn-lg px-4">How ESPARGOS began</a>
+		</div>
 		<div class="col-12 col-lg-5">
 			<div class="rounded-3 overflow-hidden shadow-sm" style="background: black; font-size: 0; line-height: 0;">
 				<video controls class="minimal-controls" muted autoplay loop playsinline style="width: 100%; display: block;" onloadstart="this.playbackRate = 1.5;">
 					<source src="/video/realtime-localization-smaller.webm" type="video/webm">
 				</video>
-			</div>
-		</div>
-		<div class="col-lg-7">
-			<h1 class="display-5 fw-bold lh-1 mb-3"><span class="text-gradient">Research</span></h1>
-			<p class="lead">
-				ESPARGOS is built for wireless sensing research. Explore the public CSI datasets we have recorded with ESPARGOS, and the papers, talks and other resources that use it.
-			</p>
-			<div class="d-grid gap-2 d-md-flex justify-content-md-start">
-				<a href="#datasets" type="button" class="btn btn-dark btn-lg px-4 me-md-1">Browse Datasets</a>
-				<a href="#publications" type="button" class="btn text-white btn-outline-secondary btn-lg px-4 me-md-1">Publications</a>
 			</div>
 		</div>
 	</div>
@@ -176,7 +172,7 @@ menu:
 			Once your algorithms are verified to work on the datasets, you can easily switch over to a real-time implementation with actual ESPARGOS hardware.
 		</p>
 		<p>
-			ESPARGOS datasets build on extensive experience providing datasets with <a href="https://dichasus.inue.uni-stuttgart.de/">DICHASUS</a>, which you may want to consider if you need even higher-quality CSI datasets.
+			ESPARGOS datasets build on our experience collecting and sharing measurements with <a href="https://dichasus.inue.uni-stuttgart.de/">DICHASUS</a>, which you may want to consider if you need even higher-quality CSI datasets.
 		</p>
 
 		{{< dataset-list >}}

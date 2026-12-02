@@ -10,6 +10,11 @@ relativeURLs = true
   allowContent = ['.*']
 
 [[menus.main]]
+  identifier = 'news'
+  name = 'News'
+  weight = 17
+
+[[menus.main]]
   identifier = 'support'
   name = 'Support'
   weight = 30
@@ -18,10 +23,10 @@ relativeURLs = true
   parent = 'support'
   name = 'Community'
   url = 'https://community.espargos.net/'
-  weight = 2
+  weight = 4
 
 [[menus.main]]
   parent = 'support'
-  name = 'pyespargos issues'
+  name = 'GitHub Issues'
   url = 'https://github.com/ESPARGOS/pyespargos/issues'
-  weight = 3
+  weight = 5

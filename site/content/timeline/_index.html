@@ -1,0 +1,117 @@
+---
+title: "Timeline"
+type: page
+layout: article
+---
+
+<main class="about-story container-fluid px-4 py-3">
+	<h1 class="display-5 fw-bold mb-4">Timeline</h1>
+	<div class="row align-items-center g-4 mb-5">
+		<div class="col-lg-5">
+			<img class="institute-logo" src="inue.svg" alt="Institute of Telecommunications, University of Stuttgart">
+			<p>ESPARGOS was born at the University of Stuttgart’s <a href="https://www.inue.uni-stuttgart.de/">Institute of Telecommunications (INÜ)</a>. To study how radio signals propagate in <i>distributed massive MIMO systems</i>, we developed a channel sounder called DICHASUS. Think of it as a prototype base station built from software-defined radios that we synchronize over the air.</p>
+			<p>We used DICHASUS to collect large datasets of channel state information (CSI) in a range of environments. Researchers from around the world have used these datasets to train their models and validate their algorithms. Our initial goal with ESPARGOS was to give researchers a low-cost way to test those algorithms on live Wi-Fi measurements. The project has since grown beyond Wi-Fi channel measurements, and the array is now effectively an eight-channel software-defined radio.</p>
+			<a class="btn btn-primary px-4" href="https://dichasus.inue.uni-stuttgart.de/">Explore DICHASUS</a>
+		</div>
+		<figure class="col-lg-7 mb-0">
+			<video class="w-100 rounded-3 d-block" width="1280" height="720" style="height: auto" controls playsinline preload="none" poster="dichasus-ad02.webp" aria-label="DICHASUS measurements in the ARENA2036 research factory">
+				<source src="dichasus-ad02.mp4" type="video/mp4">
+				<a href="dichasus-ad02.mp4">Watch the DICHASUS film</a>
+			</video>
+			<figcaption class="small text-body-secondary mt-2">Comparison of measured antenna patterns (DICHASUS) and ray-traced paths inside the ARENA2036 research factory.</figcaption>
+		</figure>
+	</div>
+
+	<ol class="about-timeline">
+		<li id="applications" tabindex="-1">
+			<div>
+				<time datetime="2022-09">September 2022</time>
+				<h2>First ESP32 synchronization experiments</h2>
+				<p>Drawing on what we learned from DICHASUS, we tried building a phased array with inexpensive, mass-market ESP32 Wi-Fi chips. We were skeptical that we could synchronize them because each chip makes its own frequency and timing corrections. The first array barely worked, but it showed us the idea was feasible.</p>
+			</div>
+			<img class="bg-transparent" src="wsa-prototype.webp" alt="The prototype ESPARGOS circuit board" loading="lazy">
+		</li>
+		<li id="prototype" tabindex="-1">
+			<div>
+				<time datetime="2023-02">February 2023</time>
+				<h2>The first ESPARGOS array prototype</h2>
+				<p>In our paper for the 2023 Workshop on Smart Antennas (WSA), we described our first ESP32 phased array. The prototype was slow, but it could locate active transmitters.</p>
+				<a href="https://arxiv.org/abs/2502.09405">Read the WSA paper</a>
+			</div>
+			<img class="timeline-paper" src="/publications/paper_wsa_2023.png" alt="First page of the paper describing the original ESPARGOS array" loading="lazy">
+		</li>
+		<li id="berlin-6g" tabindex="-1">
+			<div>
+				<time datetime="2024-07">July 2024</time>
+				<h2>Real-time localization at the Berlin 6G Conference</h2>
+				<p>We used live ESPARGOS measurements to track a moving Wi-Fi device so conference visitors could see its position change in real time. People who saw the demo encouraged us to turn the prototype into a commercial product.</p>
+			</div>
+			<video class="w-100 h-auto rounded-3 d-block" width="1060" height="642" controls playsinline preload="none" poster="berlin-localization.webp" aria-label="Real-time Wi-Fi localization demonstration at the Berlin 6G Conference">
+				<source src="/video/realtime-localization-smaller.webm" type="video/webm">
+				<a href="/video/realtime-localization-smaller.webm">Watch the localization demo</a>
+			</video>
+		</li>
+		<li id="video" tabindex="-1">
+			<div>
+				<time datetime="2025-02">February 2025</time>
+				<h2>A camera that can see Wi-Fi</h2>
+				<p>We wanted a more intuitive way to show what the array picked up. We used the CSI measurements to overlay the direction of incoming Wi-Fi signals on a live camera feed. When we shared the demo on YouTube, it attracted more attention than we expected.</p>
+				<a href="https://www.youtube.com/watch?v=sXwDrcd1t-E">Watch “This ESP32 Antenna Array Can See WiFi”</a>
+			</div>
+			<a href="https://www.youtube.com/watch?v=sXwDrcd1t-E"><img class="timeline-video-thumbnail" src="/publications/yt-see-wifi-thumbnail.png" alt="Play the original ESPARGOS demonstration on YouTube" loading="lazy"></a>
+		</li>
+		<li id="tgu" tabindex="-1">
+			<div>
+				<time datetime="2025-03">March 2025</time>
+				<h2>Founding ESPARGOS</h2>
+				<p>Florian Euchner and Marc Gauger founded ESPARGOS under the umbrella of TTI GmbH, the technology transfer initiative at the University of Stuttgart. As a TGU (Transfer- und Gründerunternehmung), we could take on customer projects and start turning the prototype into a product.</p>
+				<a href="https://www.tti-stuttgart.de/tgus/espargos">ESPARGOS at TTI Stuttgart</a>
+			</div>
+			<div class="timeline-logo"><img src="tti.svg" alt="TTI GmbH"></div>
+		</li>
+		<li id="spectra" tabindex="-1">
+			<div>
+				<time datetime="2025-12-04">December 2025</time>
+				<h2>Winning the SPECTRA Challenge</h2>
+				<p>At the SPECTRA Challenge in Erding, we demonstrated a prototype (not ESPARGOS One) that could locate a drone in real time using its radio signal. We won first place in the practical track.</p>
+				<a href="https://www.cyberinnovationhub.de/entdecken/magazin/spectra-challenge">Read the SPECTRA Challenge report</a>
+			</div>
+			<figure>
+				<img src="spectra-winners.webp" alt="Winning teams and organizers on stage at the SPECTRA final in Erding" loading="lazy">
+				<figcaption>Photo © Bundeswehr / Volland</figcaption>
+			</figure>
+		</li>
+		<li id="sales" tabindex="-1">
+			<div>
+				<time datetime="2026-07">July 2026</time>
+				<h2>ESPARGOS One goes on sale</h2>
+				<p>After redesigning the hardware for production, we offered our first batch of ESPARGOS One arrays to organizations across the EU. The new boards supported Wi-Fi 6 and could measure the polarization of incoming signals.</p>
+				<a href="/news/now-available-across-the-eu/">Read the launch announcement</a>
+			</div>
+			<div id="sales-photos" class="carousel slide timeline-gallery" role="region" aria-label="ESPARGOS One hardware images" data-bs-interval="false">
+				<div class="carousel-inner">
+					<div class="carousel-item active"><img src="/img/espargos-next-enhanced.webp" alt="ESPARGOS One production array" loading="lazy"></div>
+					<div class="carousel-item"><img src="/img/espargos-one-aperture-kit-6x4.webp" alt="Several ESPARGOS One units assembled into a larger array" loading="lazy"></div>
+				</div>
+				<button class="carousel-control-prev" type="button" data-bs-target="#sales-photos" data-bs-slide="prev" aria-label="Previous image"><span class="carousel-control-prev-icon" aria-hidden="true"></span></button>
+				<button class="carousel-control-next" type="button" data-bs-target="#sales-photos" data-bs-slide="next" aria-label="Next image"><span class="carousel-control-next-icon" aria-hidden="true"></span></button>
+			</div>
+		</li>
+		<li id="sdr" tabindex="-1">
+			<div>
+				<time datetime="2026-09">September 2026</time>
+				<h2>Beyond Wi-Fi packets</h2>
+				<p>A firmware update let us capture raw I/Q samples from all eight receivers. The same array could now work as a software-defined radio and pick up Bluetooth, Zigbee, and other signals in the 2.4 GHz band.</p>
+				<a href="/news/iq-sampling-and-sdr-mode/">Explore I/Q sampling</a>
+			</div>
+			<div id="sdr-photos" class="carousel slide timeline-gallery" role="region" aria-label="Software-defined radio images" data-bs-interval="false">
+				<div class="carousel-inner">
+					<div class="carousel-item active"><img src="/news/iq-sampling-and-sdr-mode/iq-streams.jpg" alt="Eight synchronized streams of raw I/Q samples" loading="lazy"></div>
+					<div class="carousel-item"><img src="/espsdr/spectrum-demo.jpg" alt="Spectrum display from the ESP-SDR demo" loading="lazy"></div>
+				</div>
+				<button class="carousel-control-prev" type="button" data-bs-target="#sdr-photos" data-bs-slide="prev" aria-label="Previous image"><span class="carousel-control-prev-icon" aria-hidden="true"></span></button>
+				<button class="carousel-control-next" type="button" data-bs-target="#sdr-photos" data-bs-slide="next" aria-label="Next image"><span class="carousel-control-next-icon" aria-hidden="true"></span></button>
+			</div>
+		</li>
+	</ol>
+</main>
