@@ -10,7 +10,6 @@
 // are unsupported over the tunnel, and CSI is bridged by an injected shim in the page.)
 
 const DEVICE_PREFIX = "/tunnel/device";
-let ownerId = null;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -18,12 +17,11 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("message", (e) => {
   const d = e.data || {};
   if (d.type === "register-owner") {
-    ownerId = e.source.id;
     // A hard reload can leave the host uncontrolled even though this worker
     // is already active. Reclaim it (and any fallback frame) on each connection,
     // not just on installation, before the host starts loading device assets.
     e.waitUntil(self.clients.claim().then(() => {
-      e.source.postMessage({ type: "owner-registered" });
+      e.source.postMessage({ type: "owner-registered", id: e.source.id });
     }));
   }
 });
@@ -37,37 +35,29 @@ self.addEventListener("fetch", (event) => {
   // "/get_netconf". Static files tolerate a leading slash, but API endpoints 404 with one.
   let devicePath = url.pathname.slice(DEVICE_PREFIX.length);
   if (devicePath.startsWith("/")) devicePath = devicePath.slice(1);
-  event.respondWith(tunnel(event.request, devicePath));
+  event.respondWith(tunnel(event, devicePath));
 });
 
-// The owner is the tunnel host window (the /tunnel/ page; the device UI lives under /tunnel/device/).
-// A Service Worker can be terminated when idle and restarted on the next event, wiping ownerId, so
-// never rely on it alone: re-locate the host window via clients.matchAll() each time.
-async function getOwner() {
-  if (ownerId) {
-    const c = await self.clients.get(ownerId);
-    if (c) return c;
+// The device document carries its host tab's client ID, including across worker
+// restarts. A page from a closed tab must never fall back to another device.
+async function getOwner(event) {
+  const request = event.request;
+  let pageURL = request.url;
+  if (request.mode !== "navigate") {
+    const frame = event.clientId && await self.clients.get(event.clientId);
+    pageURL = frame?.url || request.referrer;
   }
-  const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  const host = wins.find((c) => {
-    try {
-      return new URL(c.url).pathname.replace(/index\.html$/, "") === "/tunnel/";
-    } catch (e) {
-      return false;
-    }
-  });
-  if (host) {
-    ownerId = host.id;
-    return host;
-  }
-  return null;
+  if (!pageURL) return null;
+  const id = new URL(pageURL).searchParams.get("owner");
+  return id ? self.clients.get(id) : null;
 }
 
-async function tunnel(request, devicePath) {
+async function tunnel(event, devicePath) {
+  const request = event.request;
   if (!["GET", "HEAD", "POST"].includes(request.method)) {
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
   }
-  const owner = await getOwner();
+  const owner = await getOwner(event);
   if (!owner) {
     return new Response("ESPARGOS tunnel is not connected. Open the tunnel page and connect a device.", {
       status: 503,

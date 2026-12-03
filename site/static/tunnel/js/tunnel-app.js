@@ -72,17 +72,19 @@ async function setupServiceWorker() {
   await navigator.serviceWorker.register(SW_URL); // scope defaults to /tunnel/
   const ready = await navigator.serviceWorker.ready;
   navigator.serviceWorker.addEventListener("message", onSwMessage);
-  await new Promise((res) => {
+  const id = await new Promise((res) => {
     const onMsg = (ev) => {
       if (ev.data && ev.data.type === "owner-registered") {
         navigator.serviceWorker.removeEventListener("message", onMsg);
-        res();
+        res(ev.data.id);
       }
     };
     navigator.serviceWorker.addEventListener("message", onMsg);
     ready.active.postMessage({ type: "register-owner" });
   });
+  if (!id) throw new Error("The USB tunnel has been updated. Reload this page and connect again.");
   startSwKeepWarm(ready);
+  return id;
 }
 
 // Reduce worker startup latency while connected. Correct routing also works
@@ -242,7 +244,7 @@ async function connect() {
     client.startKeepalive(1000);
 
     setStatus("Starting tunnel…");
-    await setupServiceWorker();
+    const owner = await setupServiceWorker();
 
     const hello = await client.hello().catch(() => ({}));
     const via = res.chip && res.baud ? ` via ${res.chip} @ ${res.baud.toLocaleString()} baud` : "";
@@ -250,7 +252,7 @@ async function connect() {
       `Connected${hello.device ? " to " + hello.device : ""}${via}${res.activated ? " (activated UART mode)" : ""}.`,
       "ok"
     );
-    showDevice();
+    showDevice(owner);
   } catch (e) {
     console.error(e);
     setStatus("Connection failed: " + ((e && e.message) || e), "error");
@@ -260,11 +262,11 @@ async function connect() {
   }
 }
 
-function showDevice() {
+function showDevice(owner) {
   $("tunnel-connect").hidden = true;
   $("tunnel-disconnect").hidden = false;
   $("tunnel-frame-wrap").hidden = false;
-  $("tunnel-frame").src = DEVICE_URL;
+  $("tunnel-frame").src = DEVICE_URL + "?owner=" + encodeURIComponent(owner);
   requestAnimationFrame(sizeDeviceFrame);
 }
 

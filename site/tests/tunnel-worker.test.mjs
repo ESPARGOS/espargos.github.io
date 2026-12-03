@@ -34,3 +34,21 @@ test('registering a host reclaims hard-reloaded pages before acknowledging readi
     assert.equal(replies.at(-1), 'owner-registered');
   }
 });
+
+test('each device frame keeps its own USB connection after the worker restarts', async () => {
+  const page = 'https://example.test/tunnel/device/';
+  const clients = new Map([
+    ['one', { id: 'one' }], ['two', { id: 'two' }],
+    ['frame-one', { url: page + '?owner=one' }], ['frame-two', { url: page + '?owner=two' }],
+  ]);
+  const self = { addEventListener() {}, clients: { get: id => clients.get(id) } };
+  const getOwner = vm.runInNewContext(source + '\ngetOwner', { self, URL });
+  for (const id of ['one', 'two']) {
+    const url = page + '?owner=' + id;
+    assert.equal((await getOwner({ request: { mode: 'navigate', url } })).id, id);
+    assert.equal((await getOwner({ clientId: 'frame-' + id, request: {} })).id, id);
+    assert.equal((await getOwner({ request: { referrer: url } })).id, id);
+  }
+  clients.delete('one');
+  assert.equal(await getOwner({ clientId: 'frame-one', request: {} }), undefined);
+});
