@@ -293,7 +293,7 @@ export class WebSerialTransport {
     await this._open(BOOT_BAUD);
     const w = this.port.writable.getWriter();
     try {
-      await w.write(new TextEncoder().encode(`ESPARGOS-UART-MODE:${baud}\n`));
+      await w.write(new TextEncoder().encode(`\nESPARGOS-UART-MODE:${baud}\n`));
     } finally {
       try { w.releaseLock(); } catch (e) {}
     }

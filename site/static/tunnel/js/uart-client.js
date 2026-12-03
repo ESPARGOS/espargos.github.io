@@ -68,6 +68,11 @@ export class EspargosUartClient {
     this._send(buildFrame(FRAME.STREAM_CTRL, 0, packStreamCtrl(STREAM_ID.CSI, false)));
   }
 
+  leaveTransport() {
+    this.stopKeepalive();
+    return this._send(buildFrame(FRAME.STREAM_CTRL, 0, packStreamCtrl(STREAM_ID.TRANSPORT, false)));
+  }
+
   startKeepalive(intervalMs = 1000) {
     this.stopKeepalive();
     this._keepaliveTimer = setInterval(() => {

@@ -67,14 +67,14 @@ for (const [name, vid, pid, baud] of [
   ['CP2102C', 0x10c4, 0xea64, 3000000],
   ['FT231X', 0x0403, 0x6015, 2000000],
 ]) {
-  test(`${name}: original activation sequence and probe timeout are unchanged`, async () => {
+  test(`${name}: activation starts on a fresh console line without resetting the controller`, async () => {
     const { transport, events, probe } = fixture(vid, pid);
     transport._connectCP2102N = () => { throw new Error('wrong adapter path'); };
     const result = await transport.connect({ onData() {}, probe });
     assert.equal(result.baud, baud);
     assert.equal(result.activated, true);
     assert.deepEqual(events.filter(e => e[0] === 'open').map(e => e[1]), [baud, 115200, baud]);
-    assert.deepEqual(events.filter(e => e[0] === 'write'), [['write', `ESPARGOS-UART-MODE:${baud}\n`]]);
+    assert.deepEqual(events.filter(e => e[0] === 'write'), [['write', `\nESPARGOS-UART-MODE:${baud}\n`]]);
     assert.deepEqual(events.filter(e => e[0] === 'signals').map(e => e[1]), Array(3).fill({
       dataTerminalReady: true, requestToSend: true,
     }));

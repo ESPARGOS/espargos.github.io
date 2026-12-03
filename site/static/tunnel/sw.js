@@ -37,7 +37,6 @@ self.addEventListener("fetch", (event) => {
   // "/get_netconf". Static files tolerate a leading slash, but API endpoints 404 with one.
   let devicePath = url.pathname.slice(DEVICE_PREFIX.length);
   if (devicePath.startsWith("/")) devicePath = devicePath.slice(1);
-  devicePath += url.search;
   event.respondWith(tunnel(event.request, devicePath));
 });
 
@@ -65,6 +64,9 @@ async function getOwner() {
 }
 
 async function tunnel(request, devicePath) {
+  if (!["GET", "HEAD", "POST"].includes(request.method)) {
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
+  }
   const owner = await getOwner();
   if (!owner) {
     return new Response("ESPARGOS tunnel is not connected. Open the tunnel page and connect a device.", {
@@ -77,11 +79,12 @@ async function tunnel(request, devicePath) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     body = Array.from(new Uint8Array(await request.arrayBuffer()));
   }
-  const result = await rpc(owner, { method: request.method, path: devicePath, body });
+  const method = request.method === "HEAD" ? "GET" : request.method;
+  const result = await rpc(owner, { method, path: devicePath, body });
   if (!result || !result.ok) {
     return new Response("ESPARGOS tunnel error: " + (result && result.error), { status: 502 });
   }
-  const bytes = result.body && result.body.length ? new Uint8Array(result.body) : null;
+  const bytes = request.method !== "HEAD" && result.body && result.body.length ? new Uint8Array(result.body) : null;
   return new Response(bytes, {
     status: result.status,
     headers: { "Content-Type": result.contentType || "application/octet-stream" },

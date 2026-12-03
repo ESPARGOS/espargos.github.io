@@ -16,8 +16,6 @@ const te = new TextEncoder();
 
 let transport = null;
 let client = null;
-const csiSubs = new Set();
-let csiEnabled = false;
 let swKeepWarmTimer = null;
 
 function setStatus(msg, kind = "info") {
@@ -28,14 +26,9 @@ function setStatus(msg, kind = "info") {
   }
 }
 
-const withTimeout = (p, ms) =>
-  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
-
-async function helloProbe(c, timeoutMs) {
-  const p = timeoutMs === undefined ? c.hello() : c.hello({ timeout: timeoutMs });
-  p.catch(() => {}); // swallow a late timeout rejection if withTimeout wins the race
+async function helloProbe(c, timeoutMs = 1500) {
   try {
-    await withTimeout(p, timeoutMs ?? 1500);
+    await c.hello({ timeout: timeoutMs });
     return true;
   } catch (e) {
     return false;
@@ -44,37 +37,31 @@ async function helloProbe(c, timeoutMs) {
 
 // ---- CSI bridge exposed to the device iframe (same-origin) ----
 function makeTunnelApi() {
+  const uart = client;
   return {
     async loadDevicePage() {
       // A navigation can reach the static fallback while the serial link is
       // still healthy. Restore its document over that link, without reconnecting.
       await setupServiceWorker(); // reclaim the fallback before it requests assets
-      const resp = await client.request("GET", "");
+      const resp = await uart.request("GET", "");
       if (resp.status !== 200 || !/text\/html/i.test(resp.contentType)) {
         throw new Error(`Device page returned HTTP ${resp.status}`);
       }
       return td.decode(injectDeviceShim(resp.body));
     },
-    subscribeCsi(cb) {
+    subscribeCsi(cb, takeover) {
       const wrapper = (payload) => {
         try {
           cb(payload); // pass the Uint8Array; the iframe shim copies it into its own realm
         } catch (e) {}
       };
-      client.csiCallbacks.push(wrapper);
-      csiSubs.add(wrapper);
-      if (!csiEnabled) {
-        csiEnabled = true;
-        client.enableCsi();
-      }
+      uart.csiCallbacks.push(wrapper);
+      if (takeover || uart.csiCallbacks.length === 1) uart.enableCsi();
       return () => {
-        const i = client.csiCallbacks.indexOf(wrapper);
-        if (i >= 0) client.csiCallbacks.splice(i, 1);
-        csiSubs.delete(wrapper);
-        if (csiSubs.size === 0 && csiEnabled) {
-          csiEnabled = false;
-          client.disableCsi();
-        }
+        const i = uart.csiCallbacks.indexOf(wrapper);
+        if (i < 0) return;
+        uart.csiCallbacks.splice(i, 1);
+        if (!uart.csiCallbacks.length && uart === client) uart.disableCsi();
       };
     },
   };
@@ -143,7 +130,8 @@ function injectDeviceShim(bodyBytes) {
 }
 
 const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
-  var BLOCKED = ["update_firmware", "update_sensor_application", "upload_partition", "trigger_webupdate", "flash_sensor_firmware"];
+  var BLOCKED = ["api/v6/updates/controller", "api/v6/updates/sensors/application", "api/v6/updates/partition",
+    "api/v6/updates/start", "api/v6/updates/sensors/flash", "update_firmware", "update_sensor_application", "upload_partition", "trigger_webupdate", "flash_sensor_firmware"];
   function devicePath(u) {
     var p = u.pathname;
     var marker = "/tunnel/device/";
@@ -160,12 +148,17 @@ const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
         var url = (typeof input === "string") ? input : (input && input.url) || String(input);
         var u = new URL(url, document.baseURI);
         if (u.origin === location.origin) {
-          var path = devicePath(u).split("?")[0];
-          if (path === "get_transport") {
+          var path = devicePath(u);
+          var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+          if (method === "GET" && (path === "get_transport" || path === "api/v6/device/transport")) {
             return Promise.resolve(new Response('{"transport":"uart"}', { status: 200, headers: { "Content-Type": "application/json" } }));
           }
-          if (BLOCKED.indexOf(path) >= 0) {
+          if (method === "POST" && BLOCKED.indexOf(path) >= 0) {
             return Promise.resolve(new Response("Firmware updates are not available over the USB tunnel.", { status: 501, headers: { "Content-Type": "text/plain" } }));
+          }
+          if (u.pathname.startsWith("/api/v6/")) {
+            u.pathname = "/tunnel/device" + u.pathname;
+            input = input instanceof Request ? new Request(u, input) : u;
           }
         }
       } catch (e) {}
@@ -173,17 +166,36 @@ const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
     };
   }
   var Real = window.WebSocket;
-  function TunnelCsiSocket() {
+  function TunnelCsiSocket(passive) {
     var self = this;
     this.binaryType = "arraybuffer";
-    this.readyState = 1;
+    this.readyState = 0;
     this._l = { message: [], open: [], close: [], error: [] };
-    this._unsub = window.parent.__espargosTunnel.subscribeCsi(function (payload) {
-      // Copy into an ArrayBuffer created in THIS (iframe) realm, otherwise csi.js's
-      // \`ev.data instanceof ArrayBuffer\` is false across the owner/iframe realm boundary.
-      self._emit("message", { data: new Uint8Array(payload).buffer });
-    });
-    setTimeout(function () { self._emit("open", {}); }, 0);
+    setTimeout(async function () {
+      if (self.readyState === 3) return;
+      self.readyState = 1;
+      self._emit("open", {});
+      if (passive) {
+        try {
+          var response = await window.fetch("api/v6/stream/status", {cache: "no-store"});
+          var status = await response.json();
+          if (self.readyState === 3) return;
+          if (status.transport !== "none" && status.transport !== "uart") {
+            self._emit("message", {data: JSON.stringify({type: "stream_busy"})});
+            self.close();
+            return;
+          }
+        } catch (e) {
+          if (self.readyState !== 3) { self._emit("error", {}); self.close(); }
+          return;
+        }
+      }
+      if (self.readyState !== 3) {
+        self._unsub = window.parent.__espargosTunnel.subscribeCsi(function (payload) {
+          self._emit("message", {data: new Uint8Array(payload).buffer});
+        }, !passive);
+      }
+    }, 0);
   }
   TunnelCsiSocket.prototype.addEventListener = function (t, cb) { (this._l[t] || (this._l[t] = [])).push(cb); };
   TunnelCsiSocket.prototype.removeEventListener = function (t, cb) {
@@ -196,10 +208,14 @@ const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
   };
   TunnelCsiSocket.prototype.send = function () {};
   TunnelCsiSocket.prototype.close = function () {
+    if (this.readyState === 3) return;
     this.readyState = 3; if (this._unsub) this._unsub(); this._emit("close", { code: 1000, wasClean: true });
   };
   window.WebSocket = function (url, protocols) {
-    if (String(url).indexOf("/csi") >= 0 && window.parent && window.parent.__espargosTunnel) return new TunnelCsiSocket();
+    var u = new URL(url, document.baseURI);
+    if (u.host === location.host && ["csi", "stream", "api/v6/stream"].includes(devicePath(u))) {
+      return new TunnelCsiSocket(u.searchParams.get("passive") === "1");
+    }
     return new Real(url, protocols);
   };
   window.WebSocket.CONNECTING = 0; window.WebSocket.OPEN = 1; window.WebSocket.CLOSING = 2; window.WebSocket.CLOSED = 3;
@@ -213,7 +229,8 @@ async function connect() {
     transport = new WebSerialTransport();
     await transport.requestPort();
 
-    client = new EspargosUartClient((bytes) => transport.write(bytes));
+    const serial = transport;
+    client = new EspargosUartClient((bytes) => serial.write(bytes));
     window.__espargosTunnel = makeTunnelApi(); // same-origin bridge used by the injected CSI shim
 
     setStatus("Opening device…");
@@ -237,10 +254,9 @@ async function connect() {
   } catch (e) {
     console.error(e);
     setStatus("Connection failed: " + ((e && e.message) || e), "error");
-    $("tunnel-connect").disabled = false;
-    try {
-      await transport?.disconnect();
-    } catch (err) {}
+    client?.stopKeepalive();
+    try { await transport?.disconnect(); } catch (err) {}
+    resetDeviceUI();
   }
 }
 
@@ -253,6 +269,9 @@ function showDevice() {
 }
 
 function resetDeviceUI() {
+  client = null;
+  transport = null;
+  delete window.__espargosTunnel;
   stopSwKeepWarm();
   setFullPage(false);
   $("tunnel-frame").src = "about:blank";
@@ -264,9 +283,10 @@ function resetDeviceUI() {
 }
 
 // Surface an unexpected mid-session connection loss (read loop errored) so the user can reconnect.
-function onConnectionLost(err) {
+async function onConnectionLost(err) {
   console.error("ESPARGOS tunnel connection lost:", err);
-  try { client?.stopKeepalive(); } catch (e) {}
+  client?.stopKeepalive();
+  try { await transport?.disconnect(); } catch (e) {}
   resetDeviceUI();
   setStatus("Connection lost: " + ((err && err.message) || err) + ". Click Connect to reconnect.", "error");
 }
@@ -309,10 +329,8 @@ function onResize() {
 }
 
 async function disconnect() {
-  try {
-    client?.stopKeepalive();
-    await transport?.disconnect();
-  } catch (e) {}
+  try { await client?.leaveTransport(); } catch (e) {}
+  try { await transport?.disconnect(); } catch (e) {}
   resetDeviceUI();
   setStatus("Disconnected.");
 }
