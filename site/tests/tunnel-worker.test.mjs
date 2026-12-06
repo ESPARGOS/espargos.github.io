@@ -52,3 +52,26 @@ test('each device frame keeps its own USB connection after the worker restarts',
   clients.delete('one');
   assert.equal(await getOwner({ clientId: 'frame-one', request: {} }), undefined);
 });
+
+test('USB assets retain their MIME type and use the plain file when gzip is absent', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const bytes = Uint8Array.of(0, 97, 115, 109);
+  const zipped = gzipSync(bytes);
+  const requests = [];
+  let available = true;
+  const context = vm.createContext({ self: { addEventListener() {} }, Response, DecompressionStream });
+  const tunnel = vm.runInContext(source + '\ntunnel', context);
+  context.getOwner = () => ({});
+  context.rpc = async (_, { path }) => {
+    requests.push(path);
+    if (path.endsWith('.gz')) return { ok: true, status: available ? 200 : 404, body: zipped };
+    return { ok: true, status: 200, contentType: 'application/wasm', body: bytes };
+  };
+  for (available of [true, false]) {
+    requests.length = 0;
+    const response = await tunnel({ request: { method: 'GET' } }, 'decoder.wasm');
+    assert.equal(response.headers.get('Content-Type'), 'application/wasm');
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
+    assert.deepEqual(requests, available ? ['decoder.wasm.gz'] : ['decoder.wasm.gz', 'decoder.wasm']);
+  }
+});

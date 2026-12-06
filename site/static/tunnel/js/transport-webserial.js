@@ -207,7 +207,10 @@ export class WebSerialTransport {
       try {
         while (true) {
           const { value, done } = await reader.read();
-          if (done) break;
+          if (done) {
+            if (!this._closing) throw new Error("The USB port closed");
+            break;
+          }
           if (value && value.length && this._onData) this._onData(value);
           await yieldToTasks(); // let SW requests / timers run; don't starve the event loop
         }
@@ -237,24 +240,20 @@ export class WebSerialTransport {
   // kill all host->device commands while the device keeps streaming CSI back). A genuine write
   // failure is surfaced once via onError so the UI can prompt a reconnect instead of dying silently.
   write(bytes) {
-    this._writeChain = this._writeChain.then(
-      () => this._doWrite(bytes),
-      () => this._doWrite(bytes)
-    );
-    return this._writeChain;
-  }
-
-  async _doWrite(bytes) {
-    if (!this._writer || this._writeDead || this._closing) return;
-    try {
-      await this._writer.ready; // respect backpressure instead of overflowing the stream
-      await this._writer.write(bytes);
-    } catch (e) {
-      if (!this._closing) {
-        this._writeDead = true;
-        if (this._onError) this._onError(e);
+    const writer = this._writer;
+    this._writeChain = this._writeChain.then(async () => {
+      if (!writer || this._writer !== writer || this._closing || this._writeDead) return;
+      try {
+        await writer.ready;
+        if (this._writer === writer && !this._closing) await writer.write(bytes);
+      } catch (error) {
+        if (this._writer === writer && !this._closing) {
+          this._writeDead = true;
+          this._onError?.(error);
+        }
       }
-    }
+    });
+    return this._writeChain;
   }
 
   // Open the port; if the device does not answer, run the UART-mode activation handshake.

@@ -67,14 +67,30 @@ async function tunnel(event, devicePath) {
 
   let body = null;
   if (request.method !== "GET" && request.method !== "HEAD") {
-    body = Array.from(new Uint8Array(await request.arrayBuffer()));
+    body = new Uint8Array(await request.arrayBuffer());
   }
   const method = request.method === "HEAD" ? "GET" : request.method;
-  const result = await rpc(owner, { method, path: devicePath, body });
+  // Firmware builds already ship gzip copies of the larger static assets.
+  // Request the normal path on older images that lack a compressed copy.
+  const bundle = method === "GET" && !devicePath.startsWith("api/") && /\.(js|css|wasm|svg)$/.exec(devicePath);
+  if (bundle && typeof DecompressionStream !== "undefined") {
+    const compressed = await rpc(owner, { method, path: devicePath + ".gz" });
+    if (compressed?.ok && compressed.status === 200) {
+      const types = { js: "text/javascript", css: "text/css", wasm: "application/wasm", svg: "image/svg+xml" };
+      const stream = request.method === "HEAD" ? null :
+        new Response(compressed.body).body.pipeThrough(new DecompressionStream("gzip"));
+      return new Response(stream, { headers: { "Content-Type": types[bundle[1]] } });
+    }
+    if (!compressed?.ok || compressed.status !== 404) return deviceResponse(compressed, request.method);
+  }
+  return deviceResponse(await rpc(owner, { method, path: devicePath, body }), request.method);
+}
+
+function deviceResponse(result, method) {
   if (!result || !result.ok) {
     return new Response("ESPARGOS tunnel error: " + (result && result.error), { status: 502 });
   }
-  const bytes = request.method !== "HEAD" && result.body && result.body.length ? new Uint8Array(result.body) : null;
+  const bytes = method !== "HEAD" && result.body?.length ? result.body : null;
   return new Response(bytes, {
     status: result.status,
     headers: { "Content-Type": result.contentType || "application/octet-stream" },
@@ -86,6 +102,8 @@ function rpc(owner, payload) {
   return new Promise((resolve) => {
     const ch = new MessageChannel();
     ch.port1.onmessage = (e) => resolve(e.data);
-    owner.postMessage({ type: "tunnel-request", ...payload }, [ch.port2]);
+    const transfer = [ch.port2];
+    if (payload.body) transfer.push(payload.body.buffer);
+    owner.postMessage({ type: "tunnel-request", ...payload }, transfer);
   });
 }

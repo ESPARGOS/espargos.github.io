@@ -141,3 +141,17 @@ test('CP2102N: a serial read error surfaces instead of causing resets', async ()
   } }), /device lost/);
   assert(!events.some(e => e[0] === 'reset'));
 });
+
+test('queued writes stay with the port that accepted them', async () => {
+  const transport = new WebSerialTransport();
+  let ready;
+  const writes = [];
+  transport._writer = { ready: new Promise(r => { ready = r; }), write: b => writes.push(b) };
+  const old = [transport.write(1), transport.write(2)];
+  await Promise.resolve();
+  transport._writer = { ready: Promise.resolve(), write: b => writes.push(b) };
+  ready();
+  await Promise.all(old);
+  await transport.write(3);
+  assert.deepEqual(writes, [3]);
+});

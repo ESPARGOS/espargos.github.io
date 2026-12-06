@@ -22,47 +22,38 @@ const dec = new TextDecoder();
 // ---- COBS (Consistent Overhead Byte Stuffing) ----
 
 export function cobsEncode(data) {
-  if (data.length === 0) return Uint8Array.from([0x01]);
-  const out = [0];
+  const out = new Uint8Array(data.length + Math.floor(data.length / 254) + 1);
   let codeIndex = 0;
-  let code = 1;
-  for (const b of data) {
-    if (b === 0) {
-      out[codeIndex] = code;
-      codeIndex = out.length;
-      out.push(0);
-      code = 1;
+  let end = 1;
+  for (const byte of data) {
+    if (byte === 0) {
+      out[codeIndex] = end - codeIndex;
+      codeIndex = end++;
     } else {
-      out.push(b);
-      code += 1;
-      if (code === 0xff) {
-        out[codeIndex] = code;
-        codeIndex = out.length;
-        out.push(0);
-        code = 1;
+      out[end++] = byte;
+      if (end - codeIndex === 255) {
+        out[codeIndex] = 255;
+        codeIndex = end++;
       }
     }
   }
-  out[codeIndex] = code;
-  return Uint8Array.from(out);
+  out[codeIndex] = end - codeIndex;
+  return out.subarray(0, end);
 }
 
 export function cobsDecode(data) {
-  if (data.length === 0) throw new Error("Received empty COBS frame");
-  const out = [];
-  let idx = 0;
-  const length = data.length;
-  while (idx < length) {
-    const code = data[idx];
-    if (code === 0) throw new Error("COBS frame contains zero byte");
-    idx += 1;
-    const end = idx + code - 1;
-    if (end > length) throw new Error("COBS frame is truncated");
-    for (let i = idx; i < end; i++) out.push(data[i]);
-    idx = end;
-    if (code !== 0xff && idx < length) out.push(0);
+  if (!data.length) throw new Error("Received empty COBS frame");
+  const out = new Uint8Array(data.length);
+  let written = 0;
+  for (let i = 0; i < data.length;) {
+    const code = data[i++];
+    if (!code) throw new Error("COBS frame contains zero byte");
+    const end = i + code - 1;
+    if (end > data.length) throw new Error("COBS frame is truncated");
+    while (i < end) out[written++] = data[i++];
+    if (code !== 255 && i < data.length) out[written++] = 0;
   }
-  return Uint8Array.from(out);
+  return out.subarray(0, written);
 }
 
 // ---- Frame build/parse (COBS + 0x00 delimiter, <BBHI> header) ----
@@ -97,27 +88,58 @@ export function parseFrame(rawFrame) {
   return { frameType, requestId, payload };
 }
 
-// Stream splitter: feed raw bytes, get back complete decoded frames.
-// Mirrors UARTClient._read_one_frame: split on 0x00, drop frames that fail to parse (resync).
+// A reply can contain an entire file from the 3 MiB web partition plus framing.
+const MAX_ENCODED_FRAME = 4 * 1024 * 1024;
+
 export class FrameDecoder {
   constructor() {
-    this.buf = [];
+    this.buffer = new Uint8Array(0);
+    this.length = 0;
+    this.discarding = false;
   }
+
+  // Used only when a request deadline expires mid-transfer. The first four
+  // decoded bytes always fit in five wire bytes, before any full COBS block.
+  get partialReplyId() {
+    if (this.discarding || this.length < 5) return null;
+    const prefix = this.buffer.slice(1, 5);
+    for (let i = this.buffer[0]; i <= prefix.length; i += this.buffer[i]) prefix[i - 1] = 0;
+    return prefix[0] === UART_PROTOCOL_VERSION && prefix[1] === FRAME.RPC_RESP
+      ? prefix[2] | (prefix[3] << 8) : null;
+  }
+
   push(chunk) {
     const frames = [];
-    for (const b of chunk) {
-      if (b === 0) {
-        if (this.buf.length > 0) {
+    for (let start = 0; start < chunk.length;) {
+      const delimiter = chunk.indexOf(0, start);
+      const end = delimiter < 0 ? chunk.length : delimiter;
+      const length = this.length + end - start;
+      if (length > MAX_ENCODED_FRAME) this.discarding = true;
+      if (!this.discarding && length) {
+        let bytes = chunk.subarray(start, end);
+        if (this.length || delimiter < 0) {
+          if (length > this.buffer.length) {
+            const capacity = Math.min(MAX_ENCODED_FRAME, Math.max(256, length, this.buffer.length * 2));
+            const buffer = new Uint8Array(capacity);
+            buffer.set(this.buffer.subarray(0, this.length));
+            this.buffer = buffer;
+          }
+          this.buffer.set(bytes, this.length);
+          this.length = length;
+          bytes = this.buffer.subarray(0, length);
+        }
+        if (delimiter >= 0) {
           try {
-            frames.push(parseFrame(Uint8Array.from(this.buf)));
+            frames.push(parseFrame(bytes));
           } catch {
-            /* ignore invalid frame, resync */
+            // Console output and interrupted frames can precede a valid reply.
           }
         }
-        this.buf = [];
-      } else {
-        this.buf.push(b);
       }
+      if (delimiter < 0) break;
+      this.length = 0;
+      this.discarding = false;
+      start = delimiter + 1;
     }
     return frames;
   }

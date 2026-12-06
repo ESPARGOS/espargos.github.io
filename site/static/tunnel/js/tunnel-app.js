@@ -83,7 +83,7 @@ async function setupServiceWorker() {
     ready.active.postMessage({ type: "register-owner" });
   });
   if (!id) throw new Error("The USB tunnel has been updated. Reload this page and connect again.");
-  startSwKeepWarm(ready);
+  if (client) startSwKeepWarm(ready);
   return id;
 }
 
@@ -111,10 +111,12 @@ async function onSwMessage(ev) {
   const port = ev.ports && ev.ports[0];
   if (!port) return;
   try {
-    const resp = await client.request(d.method, d.path, d.body ? new Uint8Array(d.body) : undefined);
+    if (!client) throw new Error("USB connection closed");
+    const requestBody = d.body instanceof Uint8Array ? d.body : d.body && new Uint8Array(d.body);
+    const resp = await client.request(d.method, d.path, requestBody);
     let body = resp.body;
     if ((d.path === "" || d.path === "/") && /text\/html/i.test(resp.contentType)) body = injectDeviceShim(body);
-    port.postMessage({ ok: true, status: resp.status, contentType: resp.contentType, body });
+    port.postMessage({ ok: true, status: resp.status, contentType: resp.contentType, body }, [body.buffer]);
   } catch (e) {
     port.postMessage({ ok: false, error: String((e && e.message) || e) });
   }
@@ -226,39 +228,37 @@ const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
 // ---- connect / disconnect ----
 async function connect() {
   $("tunnel-connect").disabled = true;
+  const serial = new WebSerialTransport();
+  transport = serial;
   try {
     setStatus("Requesting serial port…");
-    transport = new WebSerialTransport();
-    await transport.requestPort();
-
-    const serial = transport;
-    client = new EspargosUartClient((bytes) => serial.write(bytes));
-    window.__espargosTunnel = makeTunnelApi(); // same-origin bridge used by the injected CSI shim
+    await serial.requestPort();
+    const uart = new EspargosUartClient((bytes) => serial.write(bytes));
+    client = uart;
+    window.__espargosTunnel = makeTunnelApi();
 
     setStatus("Opening device…");
-    const res = await transport.connect({
-      onData: (b) => client.feed(b),
-      probe: (timeoutMs) => helloProbe(client, timeoutMs),
-      onError: onConnectionLost,
+    const lost = (error) => finishConnection(serial, error);
+    const res = await serial.connect({
+      onData: (bytes) => uart.feed(bytes),
+      probe: (timeoutMs) => helloProbe(uart, timeoutMs),
+      onError: lost,
     });
-    client.startKeepalive(1000);
+    uart.startKeepalive(1000, lost);
 
     setStatus("Starting tunnel…");
     const owner = await setupServiceWorker();
-
-    const hello = await client.hello().catch(() => ({}));
+    if (transport !== serial) return;
+    const hello = await uart.hello();
+    if (transport !== serial) return;
     const via = res.chip && res.baud ? ` via ${res.chip} @ ${res.baud.toLocaleString()} baud` : "";
     setStatus(
       `Connected${hello.device ? " to " + hello.device : ""}${via}${res.activated ? " (activated UART mode)" : ""}.`,
       "ok"
     );
     showDevice(owner);
-  } catch (e) {
-    console.error(e);
-    setStatus("Connection failed: " + ((e && e.message) || e), "error");
-    client?.stopKeepalive();
-    try { await transport?.disconnect(); } catch (err) {}
-    resetDeviceUI();
+  } catch (error) {
+    await finishConnection(serial, error);
   }
 }
 
@@ -271,8 +271,6 @@ function showDevice(owner) {
 }
 
 function resetDeviceUI() {
-  client = null;
-  transport = null;
   delete window.__espargosTunnel;
   stopSwKeepWarm();
   setFullPage(false);
@@ -284,13 +282,25 @@ function resetDeviceUI() {
   $("tunnel-connect").disabled = false;
 }
 
-// Surface an unexpected mid-session connection loss (read loop errored) so the user can reconnect.
-async function onConnectionLost(err) {
-  console.error("ESPARGOS tunnel connection lost:", err);
-  client?.stopKeepalive();
-  try { await transport?.disconnect(); } catch (e) {}
+async function finishConnection(serial, error) {
+  if (!serial || serial !== transport) return;
+  const uart = client;
+  transport = null;
+  client = null;
+  $("tunnel-disconnect").disabled = true;
+  uart?.close(error);
+  if (!error) {
+    try { await uart?.leaveTransport(); } catch {}
+  }
+  try { await serial.disconnect(); } catch {}
   resetDeviceUI();
-  setStatus("Connection lost: " + ((err && err.message) || err) + ". Click Connect to reconnect.", "error");
+  $("tunnel-disconnect").disabled = false;
+  if (error) {
+    console.error("ESPARGOS USB tunnel:", error);
+    setStatus(`USB connection closed: ${error.message || error}. Click Connect to reconnect.`, "error");
+  } else {
+    setStatus("Disconnected.");
+  }
 }
 
 // ---- full-page (maximize within the page) toggle ----
@@ -330,13 +340,6 @@ function onResize() {
   resizeRaf = requestAnimationFrame(sizeDeviceFrame);
 }
 
-async function disconnect() {
-  try { await client?.leaveTransport(); } catch (e) {}
-  try { await transport?.disconnect(); } catch (e) {}
-  resetDeviceUI();
-  setStatus("Disconnected.");
-}
-
 function init() {
   if (!WebSerialTransport.supported) {
     if ($("tunnel-unsupported")) $("tunnel-unsupported").hidden = false;
@@ -344,7 +347,7 @@ function init() {
     return;
   }
   $("tunnel-connect")?.addEventListener("click", connect);
-  $("tunnel-disconnect")?.addEventListener("click", disconnect);
+  $("tunnel-disconnect")?.addEventListener("click", () => finishConnection(transport));
   $("tunnel-fullpage-toggle")?.addEventListener("click", toggleFullPage);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setFullPage(false); });
   window.addEventListener("resize", onResize);
