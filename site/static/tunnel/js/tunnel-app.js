@@ -122,10 +122,7 @@ async function onSwMessage(ev) {
   }
 }
 
-// Inject a shim into the device index: (1) answer the endpoints the reference UART router
-// handles itself: get_transport -> "uart" (so the device UI shows its built-in "updates not
-// available over UART" warning and hides the update controls), plus 501 on the firmware-flash
-// endpoints, and (2) bridge the device's CSI WebSocket over the serial tunnel.
+// Adapt the device UI to the browser UART transport and bridge its CSI WebSocket.
 function injectDeviceShim(bodyBytes) {
   let html = td.decode(bodyBytes);
   if (html.includes("__espargosShim")) return bodyBytes;
@@ -135,7 +132,7 @@ function injectDeviceShim(bodyBytes) {
 
 const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
   var BLOCKED = ["api/v6/updates/controller", "api/v6/updates/sensors/application", "api/v6/updates/partition",
-    "api/v6/updates/start", "api/v6/updates/sensors/flash", "update_firmware", "update_sensor_application", "upload_partition", "trigger_webupdate", "flash_sensor_firmware"];
+    "api/v6/updates/start", "update_firmware", "update_sensor_application", "upload_partition", "trigger_webupdate"];
   function devicePath(u) {
     var p = u.pathname;
     var marker = "/tunnel/device/";
@@ -144,7 +141,7 @@ const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
     return p.charAt(0) === "/" ? p.slice(1) : p;
   }
   // Mirror espargos-uart-router.py: answer get_transport locally (so the UI knows it is on UART
-  // and disables firmware updates) and refuse the firmware-flash endpoints.
+  // and limits updates to on-board sensor provisioning) and refuse firmware uploads.
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
   if (realFetch) {
     window.fetch = function (input, init) {
@@ -158,7 +155,7 @@ const DEVICE_SHIM = `<script>/*__espargosShim*/(function () {
             return Promise.resolve(new Response('{"transport":"uart"}', { status: 200, headers: { "Content-Type": "application/json" } }));
           }
           if (method === "POST" && BLOCKED.indexOf(path) >= 0) {
-            return Promise.resolve(new Response("Firmware updates are not available over the USB tunnel.", { status: 501, headers: { "Content-Type": "text/plain" } }));
+            return Promise.resolve(new Response("Connect over Ethernet to upload firmware or start a web update.", { status: 501, headers: { "Content-Type": "text/plain" } }));
           }
           if (u.pathname.startsWith("/api/v6/")) {
             u.pathname = "/tunnel/device" + u.pathname;
