@@ -44,10 +44,12 @@ jobs:
           repository: ESPARGOS/pyespargos
           submodules: recursive
           path: pyespargos
-      - name: Install sphinx and sphinx-rtd-theme
-        run: sudo pip install sphinx sphinx-rtd-theme
-      - name: Install pyespargos requirements
-        run: cd pyespargos && pip install -r requirements.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pyespargos and its documentation dependencies
+        working-directory: pyespargos
+        run: python -m pip install . -r docs/requirements.txt
       - name: Build sphinx docs
         run: make -C ./pyespargos/docs/ html
 
