@@ -1,5 +1,9 @@
 {{ $devices := slice "controller" "sensor" }}
 {{ if or (fileExists "content/firmware/dev/espargos-controller-changelog.json") (fileExists "content/firmware/dev/espargos-sensor-changelog.json") }}
+{{/* Only announce the changelog when the build includes history. */}}
+{{ with .Inner }}
+	{{ . }}
+{{ else }}
 <div class="accordion-item" id="firmware-changelog">
 	<h2 class="accordion-header">
 		<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#firmwareHistory" aria-expanded="false" aria-controls="firmwareHistory">
@@ -8,7 +12,6 @@
 	</h2>
 	<div id="firmwareHistory" class="accordion-collapse collapse" data-bs-parent="#firmwareAccordion">
 		<div class="accordion-body">
-			<p class="small text-muted">The latest 100 commits on Dev, newest first. Badges mark the builds available for download.</p>
 			<div class="row g-4">
 				{{ range $device := $devices }}
 					{{ $path := printf "content/firmware/dev/espargos-%s-changelog.json" $device }}
@@ -46,4 +49,5 @@
 		</div>
 	</div>
 </div>
+{{ end }}
 {{ end }}

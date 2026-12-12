@@ -307,6 +307,24 @@ menu:
 						<div class="position-relative pb-1">
 							<div class="position-absolute top-0 bottom-0" style="left: 10px; width: 2px; background: rgba(255, 255, 255, 0.45);"></div>
 
+							{{< firmware-changelog >}}
+							<!-- News item -->
+							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
+								<div class="d-flex justify-content-center align-items-start" style="padding-top: 5px;">
+									<div class="rounded-circle" style="width: 10px; height: 10px; background: #ffffff;"></div>
+								</div>
+								<div class="fw-semibold">Firmware changelog now available</div>
+								<div></div>
+								<div>
+									<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+										<span class="badge border" style="background: rgba(79, 148, 212, 0.2); color: #9acbf7; border-color: rgba(79, 148, 212, 0.45) !important;">Notice</span>
+										<span class="small text-muted">2026-12-12</span>
+									</div>
+									<div class="small text-muted">You can now follow changes to the controller and sensor firmware in the <a href="#firmware-changelog" onclick="document.querySelector('#firmware-changelog button.collapsed')?.click()">Firmware Changelog</a> below.</div>
+								</div>
+							</div>
+							{{< /firmware-changelog >}}
+
 							<!-- News item -->
 							<div class="d-grid mb-4" style="grid-template-columns: 22px 1fr; column-gap: 14px; row-gap: 4px;">
 								<div class="d-flex justify-content-center align-items-start" style="padding-top: 5px;">
@@ -505,7 +523,7 @@ menu:
 		</div>
 
 		<div class="accordion" id="firmwareAccordion">
-			{{< firmware-changelog >}}
+			{{< firmware-changelog />}}
 
 			<!-- Downloads for prototype Hardware (collapsed by default) -->
 			<div class="accordion-item mb-4">
