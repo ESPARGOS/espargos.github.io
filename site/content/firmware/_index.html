@@ -28,6 +28,29 @@ menu:
 		</div>
 
 		<style>
+			.channel-dev { --channel-color: #86caff; }
+			.channel-testing { --channel-color: #ffcd73; }
+			.channel-stable { --channel-color: #82e6a3; }
+
+			.downloads-card .fw-semibold {
+				color: var(--channel-color, inherit);
+			}
+
+			.downloads-card .btn {
+				--bs-btn-color: var(--channel-color);
+				--bs-btn-border-color: var(--channel-color);
+				--bs-btn-hover-bg: var(--channel-color);
+				--bs-btn-hover-border-color: var(--channel-color);
+				--bs-btn-hover-color: #10191e;
+			}
+
+			#firmwareHistory .badge {
+				background-color: var(--channel-color);
+				color: #10191e;
+				font-size: 0.8rem;
+			}
+
+
 			@media (min-width: 1200px) {
 				.firmware-main-grid .downloads-card [class*="py-3"] {
 					padding-top: 0.8rem !important;
@@ -85,15 +108,15 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-2 text-center">
 									<div class="col-12 col-md-4">
-										<div class="fw-semibold">Dev</div>
+										<div class="fw-semibold channel-dev">Dev</div>
 										<div class="small text-muted">{{< firmware-meta channel="dev" field="build_date" artifact="espargos-sensor-artifact.json" >}} · {{< firmware-meta channel="dev" field="build_version" artifact="espargos-sensor-artifact.json" >}}</div>
 									</div>
 									<div class="col-12 col-md-4">
-										<div class="fw-semibold">Testing</div>
+										<div class="fw-semibold channel-testing">Testing</div>
 										<div class="small text-muted">{{< firmware-meta channel="testing" field="build_date" artifact="espargos-sensor-artifact.json" >}} · {{< firmware-meta channel="testing" field="build_version" artifact="espargos-sensor-artifact.json" >}}</div>
 									</div>
 									<div class="col-12 col-md-4">
-										<div class="fw-semibold">Stable</div>
+										<div class="fw-semibold channel-stable">Stable</div>
 										<div class="small text-muted">{{< firmware-meta channel="stable" field="build_date" artifact="espargos-sensor-artifact.json" >}} · {{< firmware-meta channel="stable" field="build_version" artifact="espargos-sensor-artifact.json" >}}</div>
 									</div>
 								</div>
@@ -118,13 +141,13 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-3">
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="dev/espargos-sensor-firmware.bin">Dev</a>
+										<a class="btn btn-outline-light channel-dev w-100" href="dev/espargos-sensor-firmware.bin">Dev</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="testing/espargos-sensor-firmware.bin">Testing</a>
+										<a class="btn btn-outline-light channel-testing w-100" href="testing/espargos-sensor-firmware.bin">Testing</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="stable/espargos-sensor-firmware.bin">Stable</a>
+										<a class="btn btn-outline-light channel-stable w-100" href="stable/espargos-sensor-firmware.bin">Stable</a>
 									</div>
 								</div>
 							</div>
@@ -148,13 +171,13 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-3">
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="dev/sensor-firmware-partition.bin">Dev</a>
+										<a class="btn btn-outline-light channel-dev w-100" href="dev/sensor-firmware-partition.bin">Dev</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="testing/sensor-firmware-partition.bin">Testing</a>
+										<a class="btn btn-outline-light channel-testing w-100" href="testing/sensor-firmware-partition.bin">Testing</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="stable/sensor-firmware-partition.bin">Stable</a>
+										<a class="btn btn-outline-light channel-stable w-100" href="stable/sensor-firmware-partition.bin">Stable</a>
 									</div>
 								</div>
 							</div>
@@ -167,15 +190,15 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-2 text-center">
 									<div class="col-12 col-md-4">
-										<div class="fw-semibold">Dev</div>
+										<div class="fw-semibold channel-dev">Dev</div>
 										<div class="small text-muted">{{< firmware-meta channel="dev" field="build_date" artifact="espargos-controller-artifact.json" >}} · {{< firmware-meta channel="dev" field="build_version" artifact="espargos-controller-artifact.json" >}}</div>
 									</div>
 									<div class="col-12 col-md-4">
-										<div class="fw-semibold">Testing</div>
+										<div class="fw-semibold channel-testing">Testing</div>
 										<div class="small text-muted">{{< firmware-meta channel="testing" field="build_date" artifact="espargos-controller-artifact.json" >}} · {{< firmware-meta channel="testing" field="build_version" artifact="espargos-controller-artifact.json" >}}</div>
 									</div>
 									<div class="col-12 col-md-4">
-										<div class="fw-semibold">Stable</div>
+										<div class="fw-semibold channel-stable">Stable</div>
 										<div class="small text-muted">{{< firmware-meta channel="stable" field="build_date" artifact="espargos-controller-artifact.json" >}} · {{< firmware-meta channel="stable" field="build_version" artifact="espargos-controller-artifact.json" >}}</div>
 									</div>
 								</div>
@@ -200,13 +223,13 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-3">
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="dev/espargos-controller-firmware.bin">Dev</a>
+										<a class="btn btn-outline-light channel-dev w-100" href="dev/espargos-controller-firmware.bin">Dev</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="testing/espargos-controller-firmware.bin">Testing</a>
+										<a class="btn btn-outline-light channel-testing w-100" href="testing/espargos-controller-firmware.bin">Testing</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="stable/espargos-controller-firmware.bin">Stable</a>
+										<a class="btn btn-outline-light channel-stable w-100" href="stable/espargos-controller-firmware.bin">Stable</a>
 									</div>
 								</div>
 							</div>
@@ -230,13 +253,13 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-3">
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="dev/espargos-controller-assets.bin">Dev</a>
+										<a class="btn btn-outline-light channel-dev w-100" href="dev/espargos-controller-assets.bin">Dev</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="testing/espargos-controller-assets.bin">Testing</a>
+										<a class="btn btn-outline-light channel-testing w-100" href="testing/espargos-controller-assets.bin">Testing</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="stable/espargos-controller-assets.bin">Stable</a>
+										<a class="btn btn-outline-light channel-stable w-100" href="stable/espargos-controller-assets.bin">Stable</a>
 									</div>
 								</div>
 							</div>
@@ -260,13 +283,13 @@ menu:
 							<div class="col-12 col-lg-8">
 								<div class="row g-3">
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="dev/espargos-controller-recovery.bin">Dev</a>
+										<a class="btn btn-outline-light channel-dev w-100" href="dev/espargos-controller-recovery.bin">Dev</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="testing/espargos-controller-recovery.bin">Testing</a>
+										<a class="btn btn-outline-light channel-testing w-100" href="testing/espargos-controller-recovery.bin">Testing</a>
 									</div>
 									<div class="col-12 col-md-4">
-										<a class="btn btn-outline-light w-100" href="stable/espargos-controller-recovery.bin">Stable</a>
+										<a class="btn btn-outline-light channel-stable w-100" href="stable/espargos-controller-recovery.bin">Stable</a>
 									</div>
 								</div>
 							</div>
@@ -482,6 +505,8 @@ menu:
 		</div>
 
 		<div class="accordion" id="firmwareAccordion">
+			{{< firmware-changelog >}}
+
 			<!-- Downloads for prototype Hardware (collapsed by default) -->
 			<div class="accordion-item mb-4">
 				<h2 class="accordion-header" id="headingPrototypeHardware">

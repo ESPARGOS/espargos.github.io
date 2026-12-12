@@ -1,0 +1,49 @@
+{{ $devices := slice "controller" "sensor" }}
+{{ if or (fileExists "content/firmware/dev/espargos-controller-changelog.json") (fileExists "content/firmware/dev/espargos-sensor-changelog.json") }}
+<div class="accordion-item" id="firmware-changelog">
+	<h2 class="accordion-header">
+		<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#firmwareHistory" aria-expanded="false" aria-controls="firmwareHistory">
+			Firmware Changelog
+		</button>
+	</h2>
+	<div id="firmwareHistory" class="accordion-collapse collapse" data-bs-parent="#firmwareAccordion">
+		<div class="accordion-body">
+			<p class="small text-muted">The latest 100 commits on Dev, newest first. Badges mark the builds available for download.</p>
+			<div class="row g-4">
+				{{ range $device := $devices }}
+					{{ $path := printf "content/firmware/dev/espargos-%s-changelog.json" $device }}
+					{{ if fileExists $path }}
+						{{ $versions := dict }}
+						{{ range $channel := slice "dev" "testing" "stable" }}
+							{{ $meta := printf "content/firmware/%s/espargos-%s-artifact.json" $channel $device }}
+							{{ if fileExists $meta }}
+								{{ $data := readFile $meta | transform.Unmarshal }}
+								{{ $versions = merge $versions (dict $channel $data.build_version) }}
+							{{ end }}
+						{{ end }}
+						<section class="col-lg">
+							<h3 class="h5" id="{{ $device }}-history">{{ title $device }} Firmware</h3>
+							<ol class="list-unstyled small overflow-auto mb-0 pe-2" style="max-height: 26rem" tabindex="0" aria-labelledby="{{ $device }}-history">
+								{{ range $commit := readFile $path | transform.Unmarshal }}
+									<li class="border-top py-2 text-break">
+										<div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+											<time class="text-muted">{{ .date }}</time>
+											<code>{{ .hash }}</code>
+											{{ range $channel, $version := $versions }}
+												{{ if eq $version $commit.hash }}
+													<span class="badge channel-{{ $channel }}">{{ title $channel }}</span>
+												{{ end }}
+											{{ end }}
+										</div>
+										{{ .subject }}
+									</li>
+								{{ end }}
+							</ol>
+						</section>
+					{{ end }}
+				{{ end }}
+			</div>
+		</div>
+	</div>
+</div>
+{{ end }}

@@ -116,8 +116,23 @@ jobs:
 
               archive="$scratch/$repo-$branch.zip"
               GH_TOKEN="$token" gh api "repos/ESPARGOS/$repo/actions/artifacts/$artifact_id/zip" > "$archive"
-              mkdir -p "./espargos.github.io/site/content/firmware/$channel"
-              unzip -q -o "$archive" -d "./espargos.github.io/site/content/firmware/$channel"
+              # Only publish the expected files from each private repository.
+              dest="./espargos.github.io/site/content/firmware/$channel"
+              mkdir -p "$dest"
+              prefix="espargos-${repo%-firmware}"
+              files=("$prefix-artifact.json" "$prefix-firmware.bin")
+              if [[ "$repo" == controller-firmware ]]; then
+                files+=("$prefix-assets.bin" "$prefix-recovery.bin")
+              else
+                files+=(sensor-firmware-partition.bin)
+              fi
+              # Older builds have no changelog. Only Dev supplies the history.
+              if [[ "$channel" == dev ]] && unzip -Z1 "$archive" | grep -Fx "$prefix-changelog.json" >/dev/null; then
+                files+=("$prefix-changelog.json")
+              fi
+              for file in "${files[@]}"; do
+                unzip -p "$archive" "$file" > "$dest/$file"
+              done
             done
           done
 
