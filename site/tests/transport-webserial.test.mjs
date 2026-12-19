@@ -7,10 +7,10 @@ const { WebSerialTransport, ESPARGOS_USB_FILTERS } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
 );
 
-function fixture(vid, pid, { active = false, silent = false, broken = false, booting = false } = {}) {
+function fixture(vid, pid, { active = false, silent = false, broken = false, booting = false, platform = "Linux" } = {}) {
   const events = [];
   let input, baud, resetHeld = false;
-  const transport = new WebSerialTransport();
+  const transport = new WebSerialTransport(platform);
   transport.port = {
     getInfo: () => ({ usbVendorId: vid, usbProductId: pid }),
     async open({ baudRate }) {
@@ -83,6 +83,27 @@ for (const [name, vid, pid, baud] of [
   });
 }
 
+test('Windows FT231X keeps both lines deasserted across baud changes', async () => {
+  for (const platform of ['Win32', 'Windows']) {
+    const { transport, events, probe } = fixture(0x0403, 0x6015, { platform });
+    const result = await transport.connect({ onData() {}, probe });
+    assert.equal(result.baud, 2000000);
+    assert.deepEqual(events.filter(e => e[0] === 'signals').map(e => e[1]), Array(3).fill({
+      dataTerminalReady: false, requestToSend: false,
+    }));
+    await transport.disconnect();
+  }
+});
+
+test('Windows CP2102C retains its asserted idle state', async () => {
+  const { transport, events, probe } = fixture(0x10c4, 0xea64, { active: true, platform: 'Win32' });
+  await transport.connect({ onData() {}, probe });
+  assert.deepEqual(events.filter(e => e[0] === 'signals'), [
+    ['signals', { dataTerminalReady: true, requestToSend: true }],
+  ]);
+  await transport.disconnect();
+});
+
 test('CP2102N: quiet firmware activates promptly, clears a partial line, and is not reset', async () => {
   assert(ESPARGOS_USB_FILTERS.some(f => f.usbVendorId === 0x10c4 && f.usbProductId === 0xea60));
   const { transport, events, probe } = fixture(0x10c4, 0xea60);
@@ -154,4 +175,31 @@ test('queued writes stay with the port that accepted them', async () => {
   await Promise.all(old);
   await transport.write(3);
   assert.deepEqual(writes, [3]);
+});
+
+test('Linux FT231X retries at 2 Mbaud without falling back to console speed', async () => {
+  const { transport, events, probe } = fixture(0x0403, 0x6015, { platform: 'Linux', silent: true });
+  await assert.rejects(transport.connect({ onData() {}, probe }), /did not respond after UART-mode activation/);
+  assert.deepEqual(events.filter(e => e[0] === 'open').map(e => e[1]), [
+    2000000, 115200, 2000000,
+    2000000, 115200, 2000000,
+    2000000, 115200, 2000000,
+  ]);
+  assert.deepEqual(events.filter(e => e[0] === 'write'), Array(3).fill(['write', '\nESPARGOS-UART-MODE:2000000\n']));
+});
+
+test('Windows FT231X keeps the console open if the baud change resets the board', async () => {
+  const { transport, events } = fixture(0x0403, 0x6015, { platform: 'Win32' });
+  let probes = 0;
+  const result = await transport.connect({
+    onData() {},
+    probe: async () => ++probes === 4,
+  });
+  assert.equal(result.baud, 115200);
+  assert.equal(result.attempt, 2);
+  assert.deepEqual(events.filter(e => e[0] === 'open').map(e => e[1]), [2000000, 115200, 2000000, 115200]);
+  assert.equal(events.filter(e => e[0] === 'write' && e[1] === '\nESPARGOS-UART-MODE:115200\n').length, 2);
+  assert.equal(events.filter(e => e[0] === 'close').length, 3);
+  await transport.disconnect();
+  assert.equal(events.at(-1)[0], 'close');
 });

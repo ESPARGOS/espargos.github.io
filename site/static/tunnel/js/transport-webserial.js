@@ -52,7 +52,8 @@ function yieldToTasks() {
 }
 
 export class WebSerialTransport {
-  constructor() {
+  constructor(platform = globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || "") {
+    this._windows = /^Win/i.test(platform);
     this.port = null;
     this._reader = null;
     this._writer = null;
@@ -85,9 +86,11 @@ export class WebSerialTransport {
 
   async _open(baud) {
     await this.port.open({ baudRate: baud, bufferSize: 1 << 16, flowControl: "none" });
-    // Hold DTR & RTS asserted: the no-reset idle state for the FT231X / CP2102C adapters.
+    // The Windows FTDI driver drops both lines on close. Reasserting them
+    // between baud changes can reset the controller during activation.
+    const asserted = !this._isWindowsFTDI();
     try {
-      await this.port.setSignals({ dataTerminalReady: true, requestToSend: true });
+      await this.port.setSignals({ dataTerminalReady: asserted, requestToSend: asserted });
     } catch (e) {
       /* some platforms reject setSignals; non-fatal */
     }
@@ -100,6 +103,11 @@ export class WebSerialTransport {
     } catch (e) {
       /* ignore */
     }
+  }
+
+  _isWindowsFTDI() {
+    const { usbVendorId, usbProductId } = this.port.getInfo();
+    return this._windows && usbVendorId === 0x0403 && usbProductId === FT231X;
   }
 
   _isCP2102N() {
@@ -261,13 +269,16 @@ export class WebSerialTransport {
   async connect({ onData, probe, onError }) {
     const { baud, chip } = this.info();
     const cp2102n = this._isCP2102N();
-    const attempts = cp2102n ? 1 : CONNECT_ATTEMPTS;
+    const fallback = this._isWindowsFTDI();
+    const attempts = cp2102n ? 1 : (fallback ? 2 : CONNECT_ATTEMPTS);
     let lastErr = null;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
         const res = cp2102n
           ? await this._connectCP2102N(baud, onData, probe)
-          : await this._connectOnce(baud, onData, probe);
+          : fallback && attempt === attempts
+            ? await this._connectAtBootBaud(onData, probe)
+            : await this._connectOnce(baud, onData, probe);
         this._onError = onError || null; // only surface losses once we're actually connected
         return { ...res, chip, attempt };
       } catch (e) {
@@ -278,6 +289,27 @@ export class WebSerialTransport {
       }
     }
     throw lastErr || new Error("could not connect to device");
+  }
+
+  // Some Windows drivers pulse reset every time Web Serial reopens the port.
+  // The controller accepts the console baud as its transport speed too. Keep
+  // this handle open from boot through activation, without another reset.
+  async _connectAtBootBaud(onData, probe) {
+    await this._open(BOOT_BAUD);
+    let error = null;
+    this._onError = (e) => { error = e; };
+    this._attach(onData);
+    const command = new TextEncoder().encode(`\nESPARGOS-UART-MODE:${BOOT_BAUD}\n`);
+    for (let n = 0; n < 16; n++) {
+      if (error) throw error;
+      await this.write(command);
+      await sleep(120);
+      // Terminate console output in both frame decoders before probing.
+      onData(Uint8Array.of(0));
+      await this.write(Uint8Array.of(0));
+      if (await probe(500)) return { activated: true, baud: BOOT_BAUD };
+    }
+    throw error || new Error("No response from the controller at the console baud rate");
   }
 
   async _connectOnce(baud, onData, probe) {
